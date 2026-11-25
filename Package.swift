@@ -22,7 +22,7 @@ let package = Package(
     ],
     dependencies: [
         .package(
-            url: "https://github.com/leviouwendijk/Atomos.git",
+            url: "https://github.com/swift-lco/Atomos.git",
             branch: "master"
         ),
     ],

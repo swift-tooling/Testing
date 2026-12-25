@@ -10,27 +10,26 @@ public enum TestRunner {
         let clock = MonotonicClock()
         let monotonicStartedAt = clock.now
         let startedAt = Date()
-        let totalTests = selectedTestCount(
-            in: suite,
-            inheritedTags: [],
-            parentPath: [],
-            selection: configuration.selection
-        )
+        let tests = suite.descriptors
+        let selected = tests.filter(configuration.selection.accepts)
 
         await sink.receive(
             .run_started(
                 title: suite.title,
-                totalTests: totalTests
+                totalTests: selected.count
             )
         )
 
-        let output = await runSuite(
-            suite,
-            inheritedTags: [],
-            inheritedSkipReason: nil,
-            parentPath: [],
+        var run = Run(
             configuration: configuration,
-            sink: sink
+            sink: sink,
+            selectedPaths: Set(selected.map(\.path))
+        )
+        await run.suite(
+            suite,
+            parentPath: "",
+            inheritedTags: [],
+            inheritedSkipReason: nil
         )
 
         let result = TestRunResult(
@@ -40,7 +39,8 @@ public enum TestRunner {
             duration: monotonicStartedAt.duration(
                 to: clock.now
             ),
-            results: output.results
+            results: run.results,
+            unknownNames: configuration.selection.unknownNames(in: tests)
         )
 
         await sink.receive(
@@ -52,189 +52,97 @@ public enum TestRunner {
 }
 
 private extension TestRunner {
-    struct SuiteRunOutput {
-        let results: [TestResult]
-        let stopped: Bool
-    }
-
-    static func selectedTestCount(
-        in suite: TestSuite,
-        inheritedTags: Set<String>,
-        parentPath: [String],
-        selection: TestSelection
-    ) -> Int {
-        let suiteTags = inheritedTags.union(
-            suite.tags
-        )
-        let suitePath = parentPath + [suite.id]
-
-        return suite.children.reduce(
-            into: 0
-        ) { count, node in
-            switch node {
-            case .test(let test):
-                let tags = suiteTags.union(
-                    test.tags
-                )
-                let path = (
-                    suitePath + [test.id]
-                ).joined(
-                    separator: "/"
-                )
-
-                if selection.accepts(
-                    path: path,
-                    name: test.id,
-                    displayName: test.displayName,
-                    tags: tags
-                ) {
-                    count += 1
-                }
-
-            case .suite(let nested):
-                count += selectedTestCount(
-                    in: nested,
-                    inheritedTags: suiteTags,
-                    parentPath: suitePath,
-                    selection: selection
-                )
-            }
-        }
-    }
-
-    static func runSuite(
-        _ suite: TestSuite,
-        inheritedTags: Set<String>,
-        inheritedSkipReason: String?,
-        parentPath: [String],
-        configuration: TestRunConfiguration,
-        sink: any TestEventSink
-    ) async -> SuiteRunOutput {
-        let suiteTags = inheritedTags.union(
-            suite.tags
-        )
-        let effectiveSkipReason = inheritedSkipReason
-            ?? suite.skipReason
-        let suitePathComponents = parentPath + [
-            suite.id
-        ]
-        let suitePath = suitePathComponents.joined(
-            separator: "/"
-        )
-
-        let selectedCount = selectedTestCount(
-            in: suite,
-            inheritedTags: inheritedTags,
-            parentPath: parentPath,
-            selection: configuration.selection
-        )
-
-        guard selectedCount > 0 else {
-            return .init(
-                results: [],
-                stopped: false
-            )
-        }
-
-        let descriptor = TestSuiteDescriptor(
-            id: suite.id,
-            path: suitePath,
-            title: suite.title,
-            tags: suiteTags
-        )
-
-        await sink.receive(
-            .suite_started(descriptor)
-        )
+    struct Run {
+        let configuration: TestRunConfiguration
+        let sink: any TestEventSink
+        let selectedPaths: Set<String>
 
         var results: [TestResult] = []
         var stopped = false
 
-        for node in suite.children {
-            switch node {
-            case .test(let test):
-                let tags = suiteTags.union(
-                    test.tags
-                )
-                let path = (
-                    suitePathComponents + [test.id]
-                ).joined(
-                    separator: "/"
-                )
-
-                guard configuration.selection.accepts(
-                    path: path,
-                    name: test.id,
-                    displayName: test.displayName,
-                    tags: tags
-                ) else {
-                    continue
-                }
-
-                let result = await runTest(
-                    test,
-                    path: path,
-                    tags: tags,
-                    inheritedSkipReason: effectiveSkipReason,
-                    sink: sink
-                )
-
-                results.append(result)
-
-                if configuration.failFast,
-                   result.isFailure {
-                    stopped = true
-                }
-
-            case .suite(let nested):
-                let nestedOutput = await runSuite(
-                    nested,
-                    inheritedTags: suiteTags,
-                    inheritedSkipReason: effectiveSkipReason,
-                    parentPath: suitePathComponents,
-                    configuration: configuration,
-                    sink: sink
-                )
-
-                results.append(
-                    contentsOf: nestedOutput.results
-                )
-                stopped = nestedOutput.stopped
-            }
-
-            if stopped {
-                break
-            }
+        init(
+            configuration: TestRunConfiguration,
+            sink: any TestEventSink,
+            selectedPaths: Set<String>
+        ) {
+            self.configuration = configuration
+            self.sink = sink
+            self.selectedPaths = selectedPaths
         }
 
-        await sink.receive(
-            .suite_finished(
-                descriptor,
-                resultCount: results.count
-            )
-        )
+        mutating func suite(
+            _ suite: TestSuite,
+            parentPath: String,
+            inheritedTags: Set<String>,
+            inheritedSkipReason: String?
+        ) async {
+            let path = parentPath + suite.id
+            let tags = inheritedTags.union(suite.tags)
+            let skipReason = inheritedSkipReason ?? suite.skipReason
 
-        return .init(
-            results: results,
-            stopped: stopped
-        )
+            guard selectedPaths.contains(where: { $0.hasPrefix(path + "/") }) else {
+                return
+            }
+
+            let descriptor = TestSuiteDescriptor(
+                id: suite.id,
+                path: path,
+                title: suite.title,
+                tags: tags
+            )
+            let before = results.count
+
+            await sink.receive(
+                .suite_started(descriptor)
+            )
+
+            for node in suite.children where !stopped {
+                switch node {
+                case .test(let test):
+                    let descriptor = test.descriptor(
+                        suitePath: path,
+                        inheritedTags: tags
+                    )
+
+                    // The descriptor, not only its path: two tests can share a path.
+                    guard configuration.selection.accepts(descriptor) else {
+                        continue
+                    }
+
+                    let result = await TestRunner.run(
+                        test,
+                        as: descriptor,
+                        skipReason: skipReason ?? test.skipReason,
+                        sink: sink
+                    )
+                    results.append(result)
+                    stopped = configuration.failFast && result.isFailure
+
+                case .suite(let nested):
+                    await self.suite(
+                        nested,
+                        parentPath: path + "/",
+                        inheritedTags: tags,
+                        inheritedSkipReason: skipReason
+                    )
+                }
+            }
+
+            await sink.receive(
+                .suite_finished(
+                    descriptor,
+                    resultCount: results.count - before
+                )
+            )
+        }
     }
 
-    static func runTest(
+    static func run(
         _ test: Test,
-        path: String,
-        tags: Set<String>,
-        inheritedSkipReason: String?,
+        as descriptor: TestDescriptor,
+        skipReason: String?,
         sink: any TestEventSink
     ) async -> TestResult {
-        let descriptor = TestDescriptor(
-            id: test.id,
-            path: path,
-            displayName: test.displayName,
-            tags: tags,
-            sourceLocation: test.sourceLocation
-        )
-
         await sink.receive(
             .test_started(descriptor)
         )
@@ -252,48 +160,31 @@ private extension TestRunner {
         var outcome: TestOutcome = .passed
         var generatedDiagnostics: [TestDiagnostic] = []
 
-        if let skipReason = inheritedSkipReason
-            ?? test.skipReason {
+        if let skipReason {
             outcome = .skipped
-            generatedDiagnostics = [
-                .field(
-                    "reason",
-                    skipReason
-                )
-            ]
+            generatedDiagnostics = [.field("reason", skipReason)]
         } else {
+            let pending = TestPendingSteps()
+
             do {
-                try await test.operation(context)
+                try await TestPendingSteps.$current.withValue(pending) {
+                    try await test.operation(context)
+                }
             } catch let skip as TestFlowSkip {
                 outcome = .skipped
                 generatedDiagnostics = skip.testDiagnostics
-            } catch let requirement as TestRequirementFailure {
-                await context.record(
-                    requirement.issue
-                )
-            } catch let assertion as TestFlowAssertionFailure {
-                await context.record(
-                    TestIssue(
-                        kind: .expectation,
-                        message: "\(assertion.label): \(assertion.message)",
-                        sourceLocation: assertion.sourceLocation
-                            ?? test.sourceLocation,
-                        actual: assertion.actual,
-                        expected: assertion.expected,
-                        diagnostics: assertion.diagnostics
-                    )
-                )
             } catch {
                 await context.record(
+                    TestIssue(error, fallback: test.sourceLocation)
+                )
+            }
+
+            if !pending.unrun.isEmpty {
+                await context.record(
                     TestIssue(
-                        kind: .error,
-                        message: String(
-                            describing: error
-                        ),
-                        sourceLocation: test.sourceLocation,
-                        diagnostics: TestErrorDiagnostics.diagnostics(
-                            for: error
-                        )
+                        kind: .infrastructure,
+                        message: "steps were written in a plain test body and never ran: \(pending.unrun.joined(separator: ", "))",
+                        sourceLocation: test.sourceLocation
                     )
                 )
             }
@@ -301,37 +192,17 @@ private extension TestRunner {
 
         let recording = await recorder.snapshot()
 
-        if outcome == .passed,
-           !recording.issues.isEmpty {
+        // A test that recorded an issue before it was skipped has failed.
+        if !recording.issues.isEmpty {
             outcome = .failed
         }
 
-        if let expectedFailure = test.expectedFailure {
-            switch outcome {
-            case .failed:
-                outcome = .expected_failure
-                generatedDiagnostics.append(
-                    .field(
-                        "expected_failure",
-                        expectedFailure
-                    )
-                )
-
-            case .passed:
-                outcome = .unexpected_pass
-                generatedDiagnostics.append(
-                    .field(
-                        "expected_failure",
-                        expectedFailure
-                    )
-                )
-
-            case .skipped,
-                 .expected_failure,
-                 .unexpected_pass,
-                 .interrupted:
-                break
-            }
+        if let expectedFailure = test.expectedFailure,
+           outcome == .failed || outcome == .passed {
+            outcome = outcome == .failed ? .expected_failure : .unexpected_pass
+            generatedDiagnostics.append(
+                .field("expected_failure", expectedFailure)
+            )
         }
 
         for diagnostic in generatedDiagnostics {
@@ -354,7 +225,8 @@ private extension TestRunner {
             issues: recording.issues,
             diagnostics: recording.diagnostics
                 + generatedDiagnostics,
-            metrics: recording.metrics
+            metrics: recording.metrics,
+            steps: recording.steps
         )
 
         await sink.receive(

@@ -9,9 +9,9 @@ public enum TestIssueKind:
     case error
     case timeout
     case infrastructure
-    case legacy
 }
 
+/// One thing that went wrong in a test. `step` names the step it happened in.
 public struct TestIssue:
     Sendable,
     Hashable,
@@ -23,6 +23,7 @@ public struct TestIssue:
     public let actual: String?
     public let expected: String?
     public let diagnostics: [TestDiagnostic]
+    public let step: String?
 
     public init(
         kind: TestIssueKind,
@@ -30,7 +31,8 @@ public struct TestIssue:
         sourceLocation: TestSourceLocation,
         actual: String? = nil,
         expected: String? = nil,
-        diagnostics: [TestDiagnostic] = []
+        diagnostics: [TestDiagnostic] = [],
+        step: String? = nil
     ) {
         self.kind = kind
         self.message = message
@@ -38,6 +40,7 @@ public struct TestIssue:
         self.actual = actual
         self.expected = expected
         self.diagnostics = diagnostics
+        self.step = step
     }
 
     public var description: String {
@@ -65,5 +68,57 @@ public struct TestIssue:
         return lines.joined(
             separator: "\n"
         )
+    }
+}
+
+public extension TestIssue {
+    /// What a thrown error says went wrong; `fallback` where the error
+    /// doesn't know its own location.
+    init(
+        _ error: any Error,
+        fallback: TestSourceLocation,
+        step: String? = nil
+    ) {
+        switch error {
+        case let requirement as TestRequirementFailure:
+            let issue = requirement.issue
+            self.init(
+                kind: issue.kind,
+                message: issue.message,
+                sourceLocation: issue.sourceLocation,
+                actual: issue.actual,
+                expected: issue.expected,
+                diagnostics: issue.diagnostics,
+                step: step ?? issue.step
+            )
+
+        case let assertion as TestFlowAssertionFailure:
+            self.init(
+                kind: .expectation,
+                message: assertion.summary,
+                sourceLocation: assertion.sourceLocation ?? fallback,
+                actual: assertion.actual,
+                expected: assertion.expected,
+                diagnostics: assertion.diagnostics,
+                step: step
+            )
+
+        case let providing as any TestDiagnosticProviding:
+            self.init(
+                kind: .error,
+                message: "threw \(type(of: error))",
+                sourceLocation: fallback,
+                diagnostics: providing.testDiagnostics,
+                step: step
+            )
+
+        default:
+            self.init(
+                kind: .error,
+                message: "threw \(String(reflecting: type(of: error))): \(error)",
+                sourceLocation: fallback,
+                step: step
+            )
+        }
     }
 }

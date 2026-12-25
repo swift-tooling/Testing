@@ -36,12 +36,6 @@ public enum TestNodeBuilder {
     }
 
     public static func buildExpression(
-        _ expression: TestBenchmark
-    ) -> [TestNode] {
-        [.test(expression.test)]
-    }
-
-    public static func buildExpression(
         _ expression: TestNode
     ) -> [TestNode] {
         [expression]
@@ -118,20 +112,20 @@ public struct TestSuite:
         )
     }
 
-    public init<Registry: TestFlowRegistry>(
-        _ registry: Registry.Type,
-        id: String? = nil,
-        tags: Set<String> = []
+    /// A flat suite: the tests in order.
+    public init(
+        _ id: String,
+        title: String? = nil,
+        tags: Set<String> = [],
+        skip: String? = nil,
+        tests: [Test]
     ) {
         self.init(
-            id ?? String(describing: Registry.self),
-            title: Registry.title,
+            id,
+            title: title,
             tags: tags,
-            children: Registry.flows.map {
-                .test(
-                    Test($0)
-                )
-            }
+            skip: skip,
+            children: tests.map(TestNode.test)
         )
     }
 }
@@ -213,8 +207,43 @@ public struct TestSuiteDescriptor:
     }
 }
 
-public extension TestFlowRegistry {
-    static var testSuite: TestSuite {
-        TestSuite(Self.self)
+public extension TestSuite {
+    /// Every test in the suite, in running order, as it is reported and
+    /// selected.
+    var descriptors: [TestDescriptor] {
+        descriptors(parentPath: "", inheritedTags: [])
+    }
+
+    private func descriptors(
+        parentPath: String,
+        inheritedTags: Set<String>
+    ) -> [TestDescriptor] {
+        let path = parentPath + id
+        let tags = inheritedTags.union(tags)
+
+        return children.flatMap { node in
+            switch node {
+            case .test(let test):
+                [test.descriptor(suitePath: path, inheritedTags: tags)]
+
+            case .suite(let nested):
+                nested.descriptors(parentPath: path + "/", inheritedTags: tags)
+            }
+        }
+    }
+}
+
+extension Test {
+    func descriptor(
+        suitePath: String,
+        inheritedTags: Set<String>
+    ) -> TestDescriptor {
+        TestDescriptor(
+            id: id,
+            path: "\(suitePath)/\(id)",
+            displayName: displayName,
+            tags: inheritedTags.union(tags),
+            sourceLocation: sourceLocation
+        )
     }
 }

@@ -1,0 +1,15 @@
+{
+  "originHash" : "125d9cd20ca2bf1f0380ed682d55cf580153b8c2352fd1e2bdd8924c90bb4abe",
+  "pins" : [
+    {
+      "identity" : "atomos",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swift-lco/Atomos.git",
+      "state" : {
+        "branch" : "master",
+        "revision" : "857fa1b7d1975fe17d52e21c154f92ba5e696be3"
+      }
+    }
+  ],
+  "version" : 3
+}

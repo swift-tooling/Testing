@@ -1,55 +1,53 @@
+/// Projects run events into text: written to `output` as they happen, and
+/// kept for `rendered()`.
 public actor PlainTextTestReporter:
     TestEventSink
 {
-    private var projector: PlainTextTestProjector
+    private let projector: PlainTextTestProjector
     private let output: (any TestTextOutput)?
-    private var outputLines: [String]
+    private var outputLines: [String] = []
+
+    public init(
+        projector: PlainTextTestProjector,
+        output: (any TestTextOutput)? = nil
+    ) {
+        self.projector = projector
+        self.output = output
+    }
 
     public init(
         mode: PlainTextTestProjectionMode = .standard,
         output: (any TestTextOutput)? = nil
     ) {
-        self.projector = PlainTextTestProjector(
-            mode: mode
+        self.init(
+            projector: .init(mode: mode),
+            output: output
         )
-        self.output = output
-        self.outputLines = []
     }
 
     public init(
         verbose: Bool,
         output: (any TestTextOutput)? = nil
     ) {
-        self.projector = PlainTextTestProjector(
-            mode: verbose
-                ? .verbose
-                : .standard
+        self.init(
+            mode: verbose ? .verbose : .standard,
+            output: output
         )
-        self.output = output
-        self.outputLines = []
     }
 
     public func receive(
         _ event: TestExecutionEvent
     ) async {
-        let lines = projector.project(
-            event
-        )
+        let lines = projector.project(event)
 
         guard !lines.isEmpty else {
             return
         }
 
-        outputLines.append(
-            contentsOf: lines
-        )
+        outputLines += lines
 
         if let output {
-            await output.write(
-                lines.joined(
-                    separator: "\n"
-                ) + "\n"
-            )
+            await output.write(lines.joined(separator: "\n") + "\n")
         }
     }
 
@@ -58,18 +56,6 @@ public actor PlainTextTestReporter:
     }
 
     public func rendered() -> String {
-        outputLines.joined(
-            separator: "\n"
-        )
-    }
-
-    public func reset() {
-        outputLines.removeAll(
-            keepingCapacity: true
-        )
-        projector = PlainTextTestProjector(
-            mode: projector.mode,
-            nameWidth: projector.nameWidth
-        )
+        outputLines.joined(separator: "\n")
     }
 }

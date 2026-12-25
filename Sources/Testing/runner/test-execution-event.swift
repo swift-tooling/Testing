@@ -17,6 +17,10 @@ public enum TestExecutionEvent: Sendable {
         TestMetric,
         test: TestDescriptor
     )
+    case step_recorded(
+        TestFlowActionResult,
+        test: TestDescriptor
+    )
     case test_finished(TestResult)
     case suite_finished(
         TestSuiteDescriptor,

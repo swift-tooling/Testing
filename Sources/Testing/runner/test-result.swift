@@ -24,6 +24,12 @@ public struct TestDescriptor:
         self.tags = tags
         self.sourceLocation = sourceLocation
     }
+
+    /// The path without the root suite: what a report shows and a selection takes.
+    public var name: String {
+        guard let slash = path.firstIndex(of: "/") else { return path }
+        return String(path[path.index(after: slash)...])
+    }
 }
 
 public struct TestResult:
@@ -38,6 +44,7 @@ public struct TestResult:
     public let issues: [TestIssue]
     public let diagnostics: [TestDiagnostic]
     public let metrics: [TestMetric]
+    public let steps: [TestFlowActionResult]
 
     public init(
         test: TestDescriptor,
@@ -47,7 +54,8 @@ public struct TestResult:
         duration: MonotonicClock.Duration? = nil,
         issues: [TestIssue] = [],
         diagnostics: [TestDiagnostic] = [],
-        metrics: [TestMetric] = []
+        metrics: [TestMetric] = [],
+        steps: [TestFlowActionResult] = []
     ) {
         self.test = test
         self.outcome = outcome
@@ -62,6 +70,7 @@ public struct TestResult:
         self.issues = issues
         self.diagnostics = diagnostics
         self.metrics = metrics
+        self.steps = steps
     }
 
     public var wallClockDuration: TimeInterval {
@@ -82,13 +91,16 @@ public struct TestRunResult:
     public let endedAt: Date
     public let duration: MonotonicClock.Duration
     public let results: [TestResult]
+    /// Asked for by name, but no test or suite is called that.
+    public let unknownNames: [String]
 
     public init(
         title: String,
         startedAt: Date,
         endedAt: Date,
         duration: MonotonicClock.Duration? = nil,
-        results: [TestResult]
+        results: [TestResult],
+        unknownNames: [String] = []
     ) {
         self.title = title
         self.startedAt = startedAt
@@ -100,6 +112,7 @@ public struct TestRunResult:
                 )
             )
         self.results = results
+        self.unknownNames = unknownNames
     }
 
     public var wallClockDuration: TimeInterval {
@@ -123,7 +136,9 @@ public struct TestRunResult:
         }
     }
 
+    /// A run that tested nothing, or not everything it was asked for, has
+    /// failed too.
     public var isFailure: Bool {
-        failureCount > 0
+        failureCount > 0 || results.isEmpty || !unknownNames.isEmpty
     }
 }

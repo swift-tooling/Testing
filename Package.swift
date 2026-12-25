@@ -9,16 +9,6 @@ let package = Package(
             name: "Testing",
             targets: ["Testing"]
         ),
-
-        // test executables
-        .executable(
-            name: "t_tm",
-            targets: ["TestMain"]
-        ),
-        .executable(
-            name: "t_tstream",
-            targets: ["TestStream"]
-        ),
     ],
     dependencies: [
         .package(
@@ -35,24 +25,6 @@ let package = Package(
                     package: "Atomos"
                 ),
             ]
-        ),
-        .executableTarget(
-            name: "TestMain",
-            dependencies: [
-                "Testing",
-            ],
-            path: "Sources/TestExecutable/TestMain"
-        ),
-        .executableTarget(
-            name: "TestStream",
-            dependencies: [
-                "Testing",
-                .product(
-                    name: "Atomos",
-                    package: "Atomos"
-                ),
-            ],
-            path: "Sources/TestExecutable/TestStream"
         ),
     ],
     swiftLanguageModes: [.v6]

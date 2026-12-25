@@ -1,6 +1,6 @@
 public protocol TestFlowRegistry: Sendable {
     static var title: String { get }
-    static var flows: [TestFlow] { get }
+    static var flows: [Test] { get }
     static var profiles: [TestFlowProfile] { get }
     static var defaultProfile: String? { get }
     /// Which source paths each tag covers, for runs chosen by what changed.
@@ -25,5 +25,15 @@ public extension TestFlowRegistry {
 
     static var sourceRoot: String? {
         nil
+    }
+}
+
+public extension TestFlowRegistry {
+    static var testSuite: TestSuite {
+        TestSuite(
+            String(describing: Self.self),
+            title: title,
+            tests: flows
+        )
     }
 }

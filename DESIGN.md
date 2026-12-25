@@ -1,32 +1,30 @@
 # Testing
 
-`Testing` is the standalone semantic testing engine.
+`Testing` is the test engine: definitions, the runner, results, plain text reporting and a basic command line. `TestFlows` builds on it.
 
 ## Boundary
 
-The package intentionally has zero external package dependencies and declares no platform floor.
+One external dependency, Atomos (the monotonic clock). Everything in TestFlows' dependency graph tests itself with `Testing` alone, so nothing from that graph can be added here. That includes Position, IO, Readers and Writers: `TestSourceLocation` is its own type for this reason.
 
-Foundation remains temporarily permitted for portable value and timing utilities. Platform-specific execution behavior, terminal presentation, filesystem integration, snapshots, process integration, and rich diff rendering belong above this package.
+`Testing` has no colour, diffs, JSON, files or snapshots. Those are TestFlows'. A reporter takes them in through `TestReportTheme`.
 
-## Core responsibilities
+## What it owns
 
-`Testing` owns:
+- `Test`, `TestSuite`: definitions, inherited tags, skips, expected failures.
+- `Expect`: assertions. Each takes an optional label and records where it was written.
+- `TestRunner`: selection and execution, sending `TestExecutionEvent`s to a `TestEventSink`.
+- `PlainTextTestProjector`: the one report layout, projected per event, so a report is written while the run goes on.
+- `TestCLI`, `TestArguments`, `TestOption`: the entry point and command line of a test executable.
+- Fixtures, `TestCases`, `TestProperty`.
 
-- test and suite definitions;
-- hierarchical suites and inherited tags;
-- selection and execution;
-- structured outcomes, issues, diagnostics, and source locations;
-- fatal requirements and non-fatal expectations;
-- fixtures and runtime-neutral cleanup policies;
-- semantic execution events;
-- parameterized tests;
-- deterministic seeded property tests;
-- benchmark sampling and statistics;
-- probes and lightweight fixture conveniences;
-- plain text reporting without terminal dependencies.
+## Rules the runner keeps
 
-`TestFlows` owns richer integrations such as Terminal, Difference, snapshots, filesystem persistence, CLI behavior, and Swift-task-aware cleanup.
+- A run that tested nothing has failed. So has a run asked for a name that doesn't exist.
+- Steps written in a plain test body never run; the runner fails such a test.
+- Tests that share a name all run.
 
-## Compatibility
+`Test`'s forms are ranked for overload resolution: TestFlows' list of steps, then a plain body, then a body returning diagnostics. Changing an attribute there can make steps silently disappear, which is what the second rule catches.
 
-The existing `TestFlow`, `TestFlowRegistry`, `TestFlowResult`, and related APIs remain available while consumers migrate. New code should prefer `Test`, `TestSuite`, `TestRunner`, `TestContext`, and `TestOutcome` for generic testing semantics.
+## Tests
+
+`sbm test` runs `Tests/`, product `t_testing`.

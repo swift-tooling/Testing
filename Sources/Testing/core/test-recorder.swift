@@ -5,15 +5,18 @@ public struct TestRecording:
     public let issues: [TestIssue]
     public let diagnostics: [TestDiagnostic]
     public let metrics: [TestMetric]
+    public let steps: [TestFlowActionResult]
 
     public init(
         issues: [TestIssue] = [],
         diagnostics: [TestDiagnostic] = [],
-        metrics: [TestMetric] = []
+        metrics: [TestMetric] = [],
+        steps: [TestFlowActionResult] = []
     ) {
         self.issues = issues
         self.diagnostics = diagnostics
         self.metrics = metrics
+        self.steps = steps
     }
 }
 
@@ -21,11 +24,13 @@ public actor TestRecorder {
     private var issues: [TestIssue]
     private var diagnostics: [TestDiagnostic]
     private var metrics: [TestMetric]
+    private var steps: [TestFlowActionResult]
 
     public init() {
         self.issues = []
         self.diagnostics = []
         self.metrics = []
+        self.steps = []
     }
 
     public func record(
@@ -54,11 +59,18 @@ public actor TestRecorder {
         )
     }
 
+    public func record(
+        _ step: TestFlowActionResult
+    ) {
+        steps.append(step)
+    }
+
     public func snapshot() -> TestRecording {
         .init(
             issues: issues,
             diagnostics: diagnostics,
-            metrics: metrics
+            metrics: metrics,
+            steps: steps
         )
     }
 }

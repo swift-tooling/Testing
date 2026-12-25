@@ -11,6 +11,9 @@ public struct Test:
 
     let operation: @Sendable (TestContext) async throws -> Void
 
+    // Disfavoured, so a list of steps picks TestFlows' step form over a plain
+    // body that would drop them.
+    @_disfavoredOverload
     public init(
         _ id: String,
         title: String? = nil,
@@ -38,6 +41,7 @@ public struct Test:
         self.operation = operation
     }
 
+    @_disfavoredOverload
     public init(
         _ id: String,
         title: String? = nil,
@@ -62,7 +66,7 @@ public struct Test:
             filePath: filePath,
             line: line,
             column: column
-        ) { _ in
+        ) { (_: TestContext) async throws -> Void in
             try await operation()
         }
     }
@@ -73,63 +77,36 @@ public struct Test:
 }
 
 public extension Test {
+    /// A test that returns diagnostics to keep with its result (shown with
+    /// `--verbose`, or when it fails).
+    ///
+    /// The closure is optional only to rank this form last: a body that returns
+    /// nothing fits both, and has to pick the plain one.
+    @_disfavoredOverload
     init(
-        _ flow: TestFlow,
-        sourceLocation: TestSourceLocation? = nil,
+        _ id: String,
+        title: String? = nil,
+        tags: Set<String> = [],
+        skip: String? = nil,
+        expectedFailure: String? = nil,
         fileID: String = #fileID,
         filePath: String = #filePath,
         line: UInt = #line,
-        column: UInt = #column
+        column: UInt = #column,
+        operation: (@Sendable () async throws -> [TestDiagnostic])?
     ) {
-        let sourceLocation = sourceLocation ?? TestSourceLocation(
+        self.init(
+            id,
+            title: title,
+            tags: tags,
+            skip: skip,
+            expectedFailure: expectedFailure,
             fileID: fileID,
             filePath: filePath,
             line: line,
             column: column
-        )
-
-        self.init(
-            flow.id,
-            title: flow.title,
-            tags: flow.tags,
-            sourceLocation: sourceLocation
-        ) { context in
-            let result = await flow.run()
-
-            if result.status == .skipped {
-                throw TestFlowSkip(
-                    "legacy flow skipped",
-                    diagnostics: result.diagnostics
-                )
-            }
-
-            await context.record(
-                contentsOf: result.diagnostics
-            )
-
-            switch result.status {
-            case .passed,
-                 .expected_failure,
-                 .secured:
-                break
-
-            case .failed,
-                 .unexpected_pass,
-                 .interrupted,
-                 .vulnerable,
-                 .exploited:
-                await context.record(
-                    TestIssue(
-                        kind: .legacy,
-                        message: "legacy TestFlow completed with status \(result.status.rawValue)",
-                        sourceLocation: sourceLocation,
-                        diagnostics: result.diagnostics
-                    )
-                )
-
-            case .skipped:
-                break
-            }
+        ) { (context: TestContext) async throws -> Void in
+            await context.record(contentsOf: try await operation?() ?? [])
         }
     }
 }

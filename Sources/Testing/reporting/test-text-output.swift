@@ -1,3 +1,5 @@
+import Foundation
+
 public protocol TestTextOutput: Sendable {
     func write(
         _ text: String
@@ -56,5 +58,21 @@ public actor BufferedTestTextOutput:
         chunks.removeAll(
             keepingCapacity: true
         )
+    }
+}
+
+/// Standard output, flushed on every write: a crash or a kill keeps what the
+/// run had said.
+public struct StandardTestTextOutput:
+    TestTextOutput,
+    Sendable
+{
+    public init() {}
+
+    public func write(
+        _ text: String
+    ) async {
+        print(text, terminator: "")
+        fflush(nil)
     }
 }

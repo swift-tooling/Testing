@@ -1,5 +1,7 @@
 import Foundation
 
+/// What a failed `Expect` throws. The label says what should hold; the values
+/// stay raw, and a reporter decides how to compare them.
 public struct TestFlowAssertionFailure:
     Error,
     Sendable,
@@ -7,7 +9,7 @@ public struct TestFlowAssertionFailure:
     CustomStringConvertible,
     TestDiagnosticProviding
 {
-    public var label: String
+    public var label: String?
     public var message: String
     public var actual: String?
     public var expected: String?
@@ -15,7 +17,7 @@ public struct TestFlowAssertionFailure:
     public var sourceLocation: TestSourceLocation?
 
     public init(
-        label: String,
+        label: String? = nil,
         message: String,
         actual: String? = nil,
         expected: String? = nil,
@@ -30,56 +32,34 @@ public struct TestFlowAssertionFailure:
         self.sourceLocation = sourceLocation
     }
 
+    /// The label and the message in one line.
+    public var summary: String {
+        label.map { "\($0): \(message)" } ?? message
+    }
+
     public var errorDescription: String? {
         description
     }
 
     public var testDiagnostics: [TestDiagnostic] {
-        var out: [TestDiagnostic] = [
-            .message(
-                "\(label): \(message)"
-            )
-        ]
+        var out: [TestDiagnostic] = [.message(summary)]
 
         if let sourceLocation {
-            out.append(
-                .field(
-                    "source",
-                    sourceLocation.description
-                )
-            )
+            out.append(.field("source", sourceLocation.description))
         }
-
         if let expected {
-            out.append(
-                .field(
-                    "expected",
-                    expected
-                )
-            )
+            out.append(.field("expected", expected))
         }
-
         if let actual {
-            out.append(
-                .field(
-                    "actual",
-                    actual
-                )
-            )
+            out.append(.field("actual", actual))
         }
 
-        out.append(
-            contentsOf: diagnostics
-        )
-
-        return out
+        return out + diagnostics
     }
 
     public var description: String {
         testDiagnostics
             .map(\.description)
-            .joined(
-                separator: "\n"
-            )
+            .joined(separator: "\n")
     }
 }

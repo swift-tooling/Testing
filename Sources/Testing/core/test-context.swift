@@ -19,6 +19,11 @@ public struct TestContext: Sendable {
         self.sink = sink
     }
 
+    /// Where the running test is declared.
+    public var sourceLocation: TestSourceLocation? {
+        test?.sourceLocation
+    }
+
     public func record(
         _ issue: TestIssue
     ) async {
@@ -58,6 +63,21 @@ public struct TestContext: Sendable {
             await sink.receive(
                 .metric_recorded(
                     metric,
+                    test: test
+                )
+            )
+        }
+    }
+
+    public func record(
+        _ step: TestFlowActionResult
+    ) async {
+        await recorder.record(step)
+
+        if let test {
+            await sink.receive(
+                .step_recorded(
+                    step,
                     test: test
                 )
             )

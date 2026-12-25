@@ -11,6 +11,7 @@ enum CommandLineTests {
             output: output
         ) { arguments in
             [TestSuite("root", title: "Root") {
+                TestSuite("report") { Test("lines") { try Expect.true(true) } }
                 Test("alpha", tags: ["fast"]) { try Expect.true(true) }
                 Test("beta") { try Expect.equal(arguments.value("--path"), "x", "the option") }
             }]
@@ -39,6 +40,7 @@ enum CommandLineTests {
                 ("--tag", "--tag needs a value"),
                 ("--plain=1", "takes no value"),
                 ("alpah", "Did you mean alpha?"),
+                ("repotr", "Did you mean report?"),
             ] {
                 let result = await run(argument)
                 try Expect.equal(result.status, 2, argument)
@@ -59,6 +61,7 @@ enum CommandLineTests {
         Test("list-and-help") {
             try Expect.equal(await run("--list", "--tag", "fast").text, "alpha\n")
             try Expect.contains(await run("--help").text, "--path <file>")
+            try Expect.equal(await run("help").text, await run("--help").text)
         }
 
         Test("a-failure-says-how-to-run-it-again") {

@@ -120,7 +120,11 @@ public extension TestCLI {
         let unknown = selection.unknownNames(in: tests)
         guard !unknown.isEmpty else { return }
 
-        let names = tests.map(\.name)
+        // Suites too: every leading part of a name selects.
+        let names = Set(tests.flatMap { test in
+            let parts = test.name.split(separator: "/")
+            return (1...max(1, parts.count)).map { parts.prefix($0).joined(separator: "/") }
+        }).sorted()
         throw TestUsageError(
             unknown.map { name in
                 "No test or suite is called “\(name)”."

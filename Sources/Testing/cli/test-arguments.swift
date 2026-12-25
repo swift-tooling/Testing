@@ -60,7 +60,7 @@ public struct TestArguments: Sendable, Hashable {
             let parts = word.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
             guard let option = options.first(where: { $0.name == parts[0] || $0.short == parts[0] }) else {
                 let near = TestSuggestion.nearest(to: parts[0], in: options.map(\.name))
-                throw TestUsageError("Unknown option \(parts[0])." + (near.map { " Did you mean \($0)?" } ?? " See --help."))
+                throw TestUsageError("Unknown option \(parts[0])." + (near.map { " Did you mean \($0)?" } ?? " Run it with help for the options."))
             }
 
             let inline = parts.count > 1 ? parts[1] : nil
@@ -107,7 +107,7 @@ public struct TestArguments: Sendable, Hashable {
 
 public extension TestArguments {
     static let options: [TestOption] = [
-        .init("--help", short: "-h", help: "show this"),
+        .init("--help", short: "-h", help: "show this (or the word help)"),
         .init("--list", short: "-l", help: "list the tests a run would take"),
         .init("--tag", short: "-t", value: .required("tag"), help: "only tests with this tag (repeat for any of several)"),
         .init("--skip-tag", value: .required("tag"), help: "leave out tests with this tag"),
@@ -119,7 +119,8 @@ public extension TestArguments {
         .init("--plain", help: "no colour"),
     ]
 
-    var showHelp: Bool { has("--help") }
+    /// `help` alone too: `sbm test -- --help` shows sbm's own.
+    var showHelp: Bool { has("--help") || names == ["help"] }
     var listOnly: Bool { has("--list") }
     var plain: Bool { has("--plain") }
 

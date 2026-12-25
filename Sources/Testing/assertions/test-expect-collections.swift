@@ -9,7 +9,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual.count == expected else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "collection count differed",
                 actual: String(actual.count),
@@ -28,7 +28,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual.isEmpty else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "collection was not empty",
                 actual: "\(actual.count) elements: \(listed(actual))",
@@ -47,7 +47,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard !actual.isEmpty else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "collection was empty",
                 actual: "no elements",
@@ -67,7 +67,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual.contains(expected) else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "collection did not contain \(expected)",
                 actual: listed(actual),
@@ -89,7 +89,7 @@ public extension Expect {
 
         for element in expected {
             guard let index = rest.firstIndex(of: element) else {
-                throw TestFlowAssertionFailure(
+                throw TestAssertionFailure(
                     label: label,
                     message: "collection did not contain \(element) in order",
                     actual: listed(actual),

@@ -9,7 +9,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual > expected else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "value was not greater than the bound",
                 actual: String(describing: actual),
@@ -29,7 +29,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual >= expected else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "value was below the lower bound",
                 actual: String(describing: actual),
@@ -49,7 +49,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual < expected else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "value was not less than the bound",
                 actual: String(describing: actual),
@@ -69,7 +69,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual <= expected else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "value was above the upper bound",
                 actual: String(describing: actual),
@@ -89,7 +89,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard expected.contains(actual) else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "value was outside the range",
                 actual: String(describing: actual),
@@ -110,7 +110,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard abs(actual - expected) <= tolerance else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "value was outside the tolerance",
                 actual: String(describing: actual),

@@ -13,7 +13,7 @@ public extension Expect {
             return
         }
 
-        throw TestFlowAssertionFailure(
+        throw TestAssertionFailure(
             label: label,
             message: "operation did not throw",
             actual: "completed",
@@ -37,7 +37,7 @@ public extension Expect {
         } catch let error as Failure {
             return error
         } catch {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "operation threw another error type",
                 actual: String(describing: error),
@@ -46,7 +46,7 @@ public extension Expect {
             )
         }
 
-        throw TestFlowAssertionFailure(
+        throw TestAssertionFailure(
             label: label,
             message: "operation did not throw",
             actual: "completed",
@@ -70,7 +70,7 @@ public extension Expect {
         } catch let error as Failure where error == expected {
             return
         } catch {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "operation threw another error",
                 actual: String(describing: error),
@@ -79,7 +79,7 @@ public extension Expect {
             )
         }
 
-        throw TestFlowAssertionFailure(
+        throw TestAssertionFailure(
             label: label,
             message: "operation did not throw",
             actual: "completed",
@@ -99,7 +99,7 @@ public extension Expect {
         do {
             try operation()
         } catch {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "operation threw",
                 actual: String(describing: error),
@@ -123,7 +123,7 @@ public extension Expect {
             return
         }
 
-        throw TestFlowAssertionFailure(
+        throw TestAssertionFailure(
             label: label,
             message: "operation did not throw",
             actual: "completed",
@@ -147,7 +147,7 @@ public extension Expect {
         } catch let error as Failure {
             return error
         } catch {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "operation threw another error type",
                 actual: String(describing: error),
@@ -156,7 +156,7 @@ public extension Expect {
             )
         }
 
-        throw TestFlowAssertionFailure(
+        throw TestAssertionFailure(
             label: label,
             message: "operation did not throw",
             actual: "completed",
@@ -180,7 +180,7 @@ public extension Expect {
         } catch let error as Failure where error == expected {
             return
         } catch {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "operation threw another error",
                 actual: String(describing: error),
@@ -189,7 +189,7 @@ public extension Expect {
             )
         }
 
-        throw TestFlowAssertionFailure(
+        throw TestAssertionFailure(
             label: label,
             message: "operation did not throw",
             actual: "completed",
@@ -209,7 +209,7 @@ public extension Expect {
         do {
             try await operation()
         } catch {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "operation threw",
                 actual: String(describing: error),

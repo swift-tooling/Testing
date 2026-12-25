@@ -92,7 +92,7 @@ public extension TestIssue {
                 step: step ?? issue.step
             )
 
-        case let assertion as TestFlowAssertionFailure:
+        case let assertion as TestAssertionFailure:
             self.init(
                 kind: .expectation,
                 message: assertion.summary,

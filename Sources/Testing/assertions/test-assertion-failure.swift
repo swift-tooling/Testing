@@ -3,7 +3,7 @@ import Foundation
 /// What a failed `Expect` throws. The label says what should hold; the values
 /// stay raw, and a reporter decides how to compare them. `expected` is set only
 /// where it is a value `actual` can be compared with; a rule goes in the message.
-public struct TestFlowAssertionFailure:
+public struct TestAssertionFailure:
     Error,
     Sendable,
     LocalizedError,

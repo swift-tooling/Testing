@@ -6,8 +6,8 @@ enum ExpectTests {
     /// The failure `body` throws.
     private static func failure(
         _ body: () throws -> Void
-    ) throws -> TestFlowAssertionFailure {
-        try Expect.throwsError(TestFlowAssertionFailure.self, operation: body)
+    ) throws -> TestAssertionFailure {
+        try Expect.throwsError(TestAssertionFailure.self, operation: body)
     }
 
     static let suite = TestSuite("expect") {

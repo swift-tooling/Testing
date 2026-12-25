@@ -11,7 +11,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual.contains(expected) else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "string did not contain “\(expected)”",
                 actual: actual,
@@ -30,7 +30,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard !actual.contains(expected) else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "string contained “\(expected)”",
                 actual: actual,
@@ -49,7 +49,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual.range(of: pattern, options: .regularExpression) != nil else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "string did not match \(pattern)",
                 actual: actual,
@@ -68,7 +68,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual.hasPrefix(expected) else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "string did not start with “\(expected)”",
                 actual: actual,

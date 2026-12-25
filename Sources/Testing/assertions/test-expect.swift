@@ -13,7 +13,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual == expected else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "values were not equal",
                 actual: String(describing: actual),
@@ -33,7 +33,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual != expected else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "values were unexpectedly equal",
                 actual: String(describing: actual),
@@ -52,7 +52,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual === expected else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "references were not identical",
                 sourceLocation: .init(fileID: fileID, filePath: filePath, line: line, column: column)
@@ -69,7 +69,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard actual else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "condition was false",
                 actual: "false",
@@ -88,7 +88,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         guard !actual else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "condition was true",
                 actual: "true",
@@ -108,7 +108,7 @@ public extension Expect {
         column: UInt = #column
     ) throws -> Value {
         guard let actual else {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "value was nil",
                 actual: "nil",
@@ -129,7 +129,7 @@ public extension Expect {
         column: UInt = #column
     ) throws {
         if let actual {
-            throw TestFlowAssertionFailure(
+            throw TestAssertionFailure(
                 label: label,
                 message: "value was not nil",
                 actual: String(describing: actual),

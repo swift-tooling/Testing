@@ -139,7 +139,7 @@ private extension PlainTextTestProjector {
     ) -> [String] {
         if let expected, let actual,
            let difference = theme.difference(expected, actual) {
-            return difference
+            return difference.map(styledDifference)
         }
 
         // Values that differ only in what doesn't show are printed escaped.

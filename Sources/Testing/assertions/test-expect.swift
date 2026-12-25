@@ -37,7 +37,6 @@ public extension Expect {
                 label: label,
                 message: "values were unexpectedly equal",
                 actual: String(describing: actual),
-                expected: "not \(expected)",
                 sourceLocation: .init(fileID: fileID, filePath: filePath, line: line, column: column)
             )
         }

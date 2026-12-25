@@ -13,9 +13,8 @@ public extension Expect {
         guard actual.contains(expected) else {
             throw TestFlowAssertionFailure(
                 label: label,
-                message: "string did not contain the text",
+                message: "string did not contain “\(expected)”",
                 actual: actual,
-                expected: "containing \(expected)",
                 sourceLocation: .init(fileID: fileID, filePath: filePath, line: line, column: column)
             )
         }
@@ -33,9 +32,8 @@ public extension Expect {
         guard !actual.contains(expected) else {
             throw TestFlowAssertionFailure(
                 label: label,
-                message: "string contained the text",
+                message: "string contained “\(expected)”",
                 actual: actual,
-                expected: "not containing \(expected)",
                 sourceLocation: .init(fileID: fileID, filePath: filePath, line: line, column: column)
             )
         }
@@ -53,9 +51,8 @@ public extension Expect {
         guard actual.range(of: pattern, options: .regularExpression) != nil else {
             throw TestFlowAssertionFailure(
                 label: label,
-                message: "string did not match the pattern",
+                message: "string did not match \(pattern)",
                 actual: actual,
-                expected: "matching \(pattern)",
                 sourceLocation: .init(fileID: fileID, filePath: filePath, line: line, column: column)
             )
         }
@@ -73,9 +70,8 @@ public extension Expect {
         guard actual.hasPrefix(expected) else {
             throw TestFlowAssertionFailure(
                 label: label,
-                message: "string did not have the prefix",
+                message: "string did not start with “\(expected)”",
                 actual: actual,
-                expected: "prefix \(expected)",
                 sourceLocation: .init(fileID: fileID, filePath: filePath, line: line, column: column)
             )
         }

@@ -69,9 +69,8 @@ public extension Expect {
         guard actual.contains(expected) else {
             throw TestFlowAssertionFailure(
                 label: label,
-                message: "collection did not contain the element",
+                message: "collection did not contain \(expected)",
                 actual: listed(actual),
-                expected: String(describing: expected),
                 sourceLocation: .init(fileID: fileID, filePath: filePath, line: line, column: column)
             )
         }
